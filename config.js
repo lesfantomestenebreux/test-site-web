@@ -70,13 +70,17 @@ function handleNewGameClick() {
         if (typeof SaveManager !== 'undefined') {
             SaveManager.reset();
         }
+        if (window.Leaderboard && typeof window.Leaderboard.resetSubmissionState === 'function') {
+            window.Leaderboard.resetSubmissionState();
+        }
         levelCoinHistory = [];
+
         const continueBtn = document.getElementById('continue-btn');
         if (continueBtn) continueBtn.style.display = 'none';
 
         loadLevel(0);
-        startGame();
         if (typeof saveProgress === 'function') saveProgress();
+        startGame();
     };
 
     if (typeof SaveManager !== 'undefined') {

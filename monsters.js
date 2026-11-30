@@ -1584,14 +1584,9 @@ function updateSkullsAndBones(now) {
 
     // --- B. DÉPLACEMENT & COMPORTEMENT DES CRÂNES 💀 / TÊTES DE MORT ☠️ ---
     currentLevel.skulls.forEach(s => {
-        // Collision permanente avec le joueur
+        // Collision permanente avec le joueur (repousse uniquement, même transformé en ☠️)
         if (s.x === player.x && s.y === player.y) {
-            if (s.isTransformed) {
-                triggerGameOver("Tu as été foudroyé par la Tête de Mort ☠️ !", "skull");
-                return;
-            } else {
-                pushPlayerOneTile(s.fromX, s.fromY);
-            }
+            pushPlayerOneTile(s.fromX, s.fromY);
         }
 
         // Phase 2 : Gestion de la charge et du tir en croix diagonale (X) de la Tête de Mort ☠️
@@ -1686,14 +1681,9 @@ function updateSkullsAndBones(now) {
             s.y = chosen.y;
             s.moveStartTime = now;
 
-            // Vérifie le contact ou le croisement avec le joueur après le pas
+            // Vérifie le contact ou le croisement avec le joueur après le pas (repousse uniquement, même transformé en ☠️)
             if (s.x === player.x && s.y === player.y) {
-                if (s.isTransformed) {
-                    triggerGameOver("Tu as été foudroyé par la Tête de Mort ☠️ !", "skull");
-                    return;
-                } else {
-                    pushPlayerOneTile(prevX, prevY);
-                }
+                pushPlayerOneTile(prevX, prevY);
             }
 
             // Phase 1 : Collecte d'un os au sol 🦴
@@ -1714,6 +1704,11 @@ function updateSkullsAndBones(now) {
                     }
                 }
             }
+        }
+        
+        // Vérifie le contact ou le croisement avec le joueur après le pas (repousse uniquement, même transformé en ☠️)
+        if (s.x === player.x && s.y === player.y) {
+            pushPlayerOneTile(prevX, prevY);
         }
     });
 

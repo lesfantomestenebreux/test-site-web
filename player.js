@@ -207,22 +207,16 @@ function movePlayer(dx, dy) {
             return;
         }
     }
-    // Collision Crânes Errants 💀 & Têtes de Mort ☠️
+
+    // Collision Crânes Errants 💀 & Têtes de Mort ☠️ (repousse uniquement, même transformé en ☠️)
     if (currentLevel.skulls) {
         const hitSkull = currentLevel.skulls.find(s => s.x === newX && s.y === newY);
         if (hitSkull) {
-            if (hitSkull.isTransformed) {
-                triggerGameOver("Tu as été foudroyé par la Tête de Mort ☠️ !", "skull");
-                render();
-                return;
-            } else {
-                // Repousse le joueur d'1 case en arrière s'il fonce sur un Crâne inoffensif
-                const backX = currentLevel.player.fromX;
-                const backY = currentLevel.player.fromY;
-                if (currentLevel.map[backY] && currentLevel.map[backY][backX] === 0) {
-                    currentLevel.player.x = backX;
-                    currentLevel.player.y = backY;
-                }
+            const backX = currentLevel.player.fromX;
+            const backY = currentLevel.player.fromY;
+            if (currentLevel.map[backY] && currentLevel.map[backY][backX] === 0) {
+                currentLevel.player.x = backX;
+                currentLevel.player.y = backY;
             }
         }
     }
@@ -420,15 +414,19 @@ function triggerVictory() {
         const stats = (saveData && saveData.stats) ? saveData.stats : { deaths: 0, vampiresKilled: 0, monstersDefeated: 0 };
         const score = (typeof SaveManager !== 'undefined')
             ? SaveManager.getFinalScore()
-            : { formattedTotalTime: '00:00', bonusSeconds: 0, formattedFinalTime: '00:00' };
+            : { finalTime: 0, totalCoins: cumulativeGot, formattedTotalTime: '00:00', bonusSeconds: 0, formattedFinalTime: '00:00' };
 
         const rewardHTML = (window.SecretReward && typeof window.SecretReward.renderTierHTML === 'function')
             ? window.SecretReward.renderTierHTML(coinPercentage, missingCoins)
             : '';
 
+        const leaderboardHTML = (window.Leaderboard && typeof window.Leaderboard.renderLeaderboardHTML === 'function')
+            ? window.Leaderboard.renderLeaderboardHTML()
+            : '';
+
         if (overlayMsg) {
             overlayMsg.innerHTML = `
-                <div style="text-align:left;max-width:360px;margin:0 auto;color:#e5e7eb;font-size:0.9rem;">
+                <div style="text-align:left;max-width:380px;width:100%;margin:0 auto;color:#e5e7eb;font-size:0.9rem;">
                     <p style="text-align:center;margin:0 0 10px;color:#d1d5db;">
                         Félicitations, tu as survécu à tous les niveaux du Manoir !
                     </p>
@@ -441,9 +439,65 @@ function triggerVictory() {
                         <div>💀 Morts : <strong>${stats.deaths}</strong> &nbsp;|&nbsp; 🧛 Vampires éliminés : <strong>${stats.vampiresKilled}</strong></div>
                     </div>
                     ${rewardHTML}
+                    ${leaderboardHTML}
                 </div>
             `;
         }
+
+        // Chargement immédiat du Top 10 et branchement du bouton d'envoi
+        if (window.Leaderboard) {
+            window.Leaderboard.fetchTop10()
+                .then((topList) => window.Leaderboard.updateListUI(topList))
+                .catch(() => {
+                    const listEl = document.getElementById('leaderboard-list');
+                    if (listEl) {
+                        listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:8px 0;">⚠️ Impossible de charger le classement.</div>`;
+                    }
+                });
+
+            const submitBtn = document.getElementById('leaderboard-submit-btn');
+            const pseudoInput = document.getElementById('leaderboard-pseudo');
+            const feedbackEl = document.getElementById('leaderboard-feedback');
+
+            if (submitBtn && pseudoInput) {
+                const handleSubmit = async () => {
+                    const pseudo = pseudoInput.value.trim();
+                    if (pseudo.length < 3 || pseudo.length > 20) {
+                        if (feedbackEl) feedbackEl.textContent = "Ton pseudo doit faire entre 3 et 20 caractères.";
+                        return;
+                    }
+
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = "⏳ Envoi...";
+                    if (feedbackEl) feedbackEl.textContent = "";
+
+                    try {
+                        const finalScore = (typeof SaveManager !== 'undefined') ? SaveManager.getFinalScore() : score;
+                        const updatedTop = await window.Leaderboard.submitScore(pseudo, finalScore);
+
+                        const formArea = document.getElementById('leaderboard-form-area');
+                        if (formArea) {
+                            formArea.innerHTML = `
+                                <div style="padding:7px 10px;border-radius:8px;background:rgba(40,167,69,0.18);border:1px solid #28a745;color:#4ade80;font-weight:700;text-align:center;font-size:0.86rem;">
+                                    ✅ Score enregistré !
+                                </div>
+                            `;
+                        }
+                        window.Leaderboard.updateListUI(updatedTop);
+                    } catch (err) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = "🏆 Envoyer mon score";
+                        if (feedbackEl) feedbackEl.textContent = err.message || "Erreur lors de l'envoi du score.";
+                    }
+                };
+
+                submitBtn.addEventListener('click', handleSubmit);
+                pseudoInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') handleSubmit();
+                });
+            }
+        }
+
         if (overlayBtnReplay) overlayBtnReplay.textContent = "Recommencer le jeu";
         if (overlayBtnNext) overlayBtnNext.style.display = "none";
     }
