@@ -10,7 +10,7 @@
         },
         midTier: {
             title: "🕯️ Indice Secret Débloqué !",
-            message: "Tu te rapproches de la vérité... Les murs du Manoir cachent un événement inédit prévu pour 2027. Trouve toutes les pièces restantes pour accéder à la révélation complète !",
+            message: "Tu te rapproches de la vérité... Les murs du Manoir cachent quelque chose pour 2027. Trouve toutes les pièces restantes pour accéder à la révélation complète !",
             actionLabel: "", // Laisser vide pour masquer le bouton optionnel
             actionUrl: ""
         },

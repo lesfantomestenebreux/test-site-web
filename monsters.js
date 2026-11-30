@@ -234,9 +234,9 @@ function hasStrictSight(x1, y1, x2, y2, ignoreBox = null) {
 // =========================================================================
 // CONSTANTES D'ÉQUILIBRAGE DU BOSS TROLL 🧌 (PARTAGÉES AVEC MAIN.JS)
 // =========================================================================
-const MINI_TROLL_COUNT_P2 = 27;       // Mini-Trolls invoqués au passage en Phase 2 (hp === 2)
-const MINI_TROLL_COUNT_P3_ENTRY = 12; // Vague invoquée dès l'entrée en Phase 3 (hp === 1)
-const MINI_TROLL_COUNT_P3_CYCLE = 4;  // Renforts invoqués à chaque boucle du cycle Phase 3
+const MINI_TROLL_COUNT_P2 = 22;       // Mini-Trolls invoqués au passage en Phase 2 (hp === 2)
+const MINI_TROLL_COUNT_P3_ENTRY = 14; // Vague invoquée dès l'entrée en Phase 3 (hp === 1)
+const MINI_TROLL_COUNT_P3_CYCLE = 3;  // Renforts invoqués à chaque boucle du cycle Phase 3
 
 window.BOSS_CONFIG = {
     MINI_TROLL_COUNT_P2,
@@ -1704,11 +1704,6 @@ function updateSkullsAndBones(now) {
                     }
                 }
             }
-        }
-        
-        // Vérifie le contact ou le croisement avec le joueur après le pas (repousse uniquement, même transformé en ☠️)
-        if (s.x === player.x && s.y === player.y) {
-            pushPlayerOneTile(prevX, prevY);
         }
     });
 

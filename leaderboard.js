@@ -34,39 +34,28 @@
     const Leaderboard = {
         API_URL,
 
-        /**
-         * Réinitialise le verrou anti-double envoi (utile lors d'une nouvelle partie).
-         */
         resetSubmissionState() {
             scoreSubmitted = false;
             isSubmitting = false;
         },
 
-        /**
-         * Récupère le Top 10 actuel depuis Google Apps Script (GET).
-         * @returns {Promise<Array<{pseudo: string, formattedTime: string, coins: number}>>}
-         */
         async fetchTop10() {
-            const response = await fetch(API_URL, {
+            const urlWithTs = `${API_URL}?t=${Date.now()}`;
+            const response = await fetch(urlWithTs, {
                 method: "GET",
-                cache: "no-store"
+                mode: "cors",
+                redirect: "follow"
             });
 
             if (!response.ok) {
                 throw new Error(`Erreur HTTP ${response.status}`);
             }
 
-            const data = await response.json();
+            const text = await response.text();
+            const data = JSON.parse(text);
             return normalizeTopList(data);
         },
 
-        /**
-         * Valide le pseudo (3 à 20 caractères) et envoie le score en POST.
-         * Utilise text/plain pour éviter les requêtes CORS preflight avec Google Apps Script.
-         * @param {string} pseudo
-         * @param {object} scoreData - Résultat de SaveManager.getFinalScore()
-         * @returns {Promise<Array<{pseudo: string, formattedTime: string, coins: number}>>}
-         */
         async submitScore(pseudo, scoreData) {
             if (scoreSubmitted || isSubmitting) {
                 throw new Error("Score déjà envoyé pour cette partie.");
@@ -89,6 +78,8 @@
             try {
                 const response = await fetch(API_URL, {
                     method: "POST",
+                    mode: "cors",
+                    redirect: "follow",
                     headers: {
                         "Content-Type": "text/plain;charset=utf-8"
                     },
@@ -99,10 +90,14 @@
                     throw new Error(`Erreur HTTP ${response.status}`);
                 }
 
-                const data = await response.json();
+                const text = await response.text();
+                const data = JSON.parse(text);
+                if (data && data.error) {
+                    throw new Error(data.error);
+                }
+
                 scoreSubmitted = true;
 
-                // Si l'API renvoie directement le Top 10 mis à jour, on l'utilise, sinon on recharge
                 if (Array.isArray(data) || (data && Array.isArray(data.top))) {
                     return normalizeTopList(data);
                 }
@@ -112,10 +107,6 @@
             }
         },
 
-        /**
-         * Génère le bloc HTML du formulaire d'envoi et du classement Top 10.
-         * @returns {string}
-         */
         renderLeaderboardHTML() {
             const formBlock = scoreSubmitted
                 ? `<div id="leaderboard-form-area" style="margin-bottom:10px;padding:7px 10px;border-radius:8px;background:rgba(40,167,69,0.18);border:1px solid #28a745;color:#4ade80;font-weight:700;text-align:center;font-size:0.86rem;">
@@ -146,10 +137,6 @@
             `;
         },
 
-        /**
-         * Met à jour le contenu de #leaderboard-list avec les entrées du Top 10.
-         * @param {Array<{pseudo: string, formattedTime: string, coins: number}>} topList
-         */
         updateListUI(topList) {
             const listEl = document.getElementById("leaderboard-list");
             if (!listEl) return;
