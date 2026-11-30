@@ -1,52 +1,62 @@
 // =========================================================================
-// SAUVEGARDE LÉGÈRE EN LOCALSTORAGE (NIVEAU + PIÈCES DES NIVEAUX PRÉCÉDENTS)
+// RACCORDEMENT AU SAVE_MANAGER (PROGRESSION, CHECKPOINT & CHRONO ACTIF)
 // =========================================================================
 function saveProgress() {
-    const saveData = {
-        level: currentLevelIndex,
-        // Enregistre uniquement les pièces récupérées sur les niveaux terminés (0 à currentLevelIndex - 1)
-        coinHistory: levelCoinHistory.slice(0, currentLevelIndex)
-    };
-    localStorage.setItem('labyrinthe_save', JSON.stringify(saveData));
+    if (typeof SaveManager === 'undefined') return;
+    const data = SaveManager.getData();
+    data.levelIndex = currentLevelIndex;
+    data.coinsByLevel = JSON.parse(JSON.stringify(levelCoinHistory.slice(0, currentLevelIndex)));
+    SaveManager.persist();
 }
 
 function loadProgress() {
     const continueBtn = document.getElementById('continue-btn');
-    if (!continueBtn) return;
+    if (!continueBtn || typeof SaveManager === 'undefined') return;
 
-    const rawSave = localStorage.getItem('labyrinthe_save');
-    if (!rawSave) {
+    if (!SaveManager.hasActiveSave()) {
         continueBtn.style.display = 'none';
         return;
     }
 
-    try {
-        const saveData = JSON.parse(rawSave);
-        const savedLevel = parseInt(saveData.level, 10);
+    const saveData = SaveManager.getData();
+    const savedLevel = saveData.levelIndex;
 
-        if (!isNaN(savedLevel) && window.LEVELS && savedLevel >= 0 && savedLevel < window.LEVELS.length) {
-            const savedCoins = Array.isArray(saveData.coinHistory)
-                ? saveData.coinHistory.reduce((sum, item) => sum + (item ? item.got : 0), 0)
-                : 0;
+    if (window.LEVELS && savedLevel >= 0 && savedLevel < window.LEVELS.length) {
+        continueBtn.textContent = `▶️ Continuer la partie (Niveau ${savedLevel + 1})`;
+        continueBtn.style.display = 'inline-block';
 
-            continueBtn.textContent = `▶️ Continuer (Niveau ${savedLevel + 1})`;
-            continueBtn.style.display = 'inline-block';
+        continueBtn.onclick = () => {
+            levelCoinHistory = Array.isArray(saveData.coinsByLevel)
+                ? JSON.parse(JSON.stringify(saveData.coinsByLevel))
+                : [];
 
-            continueBtn.onclick = () => {
-                levelCoinHistory = Array.isArray(saveData.coinHistory)
-                    ? JSON.parse(JSON.stringify(saveData.coinHistory))
-                    : [];
-                loadLevel(savedLevel);
-                startGame();
-            };
-        } else {
-            continueBtn.style.display = 'none';
-        }
-    } catch (e) {
-        localStorage.removeItem('labyrinthe_save');
+            loadLevel(savedLevel);
+            startGame();
+
+            // Restaure automatiquement le checkpoint (M) ou la phase de Boss si présent
+            if (saveData.checkpoint && currentLevel) {
+                if (saveData.checkpoint.type === 'bossPhase') {
+                    currentLevel.bossPhaseCheckpoint = JSON.parse(JSON.stringify(saveData.checkpoint));
+                    restoreBossPhaseCheckpoint();
+                } else {
+                    currentLevel.lastCheckpoint = JSON.parse(JSON.stringify(saveData.checkpoint));
+                    if (typeof respawnAtCheckpoint === 'function') {
+                        respawnAtCheckpoint();
+                    }
+                }
+            }
+        };
+    } else {
         continueBtn.style.display = 'none';
     }
 }
+
+// Chronomètre actif : 1 tick par seconde (uniquement lorsque la partie est active)
+setInterval(() => {
+    if (typeof SaveManager !== 'undefined') {
+        SaveManager.tick();
+    }
+}, 1000);
 /* ==========================================================================
    5. MAIN.JS — BOUCLE TEMPS RÉEL (60 FPS), CONTRÔLES & INITIALISATION
    ========================================================================== */
@@ -262,11 +272,34 @@ if (canvas) {
 }
 
 // --- BOUTONS INTERFACE & PLEIN ÉCRAN ---
-if (resetBtn) resetBtn.addEventListener('click', () => loadLevel(currentLevelIndex));
-    if (overlayBtnReplay) {
+if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+        if (currentLevel && currentLevel.bossPhaseCheckpoint) {
+            restoreBossPhaseCheckpoint();
+        } else if (currentLevel && currentLevel.lastCheckpoint) {
+            respawnAtCheckpoint();
+        } else {
+            loadLevel(currentLevelIndex);
+        }
+    });
+}
+
+if (overlayBtnReplay) {
     overlayBtnReplay.addEventListener('click', () => {
         if (!isGameOver && !hasWon) {
             if (overlay) overlay.style.display = "none";
+            return;
+        }
+        if (hasWon) {
+            if (window.LEVELS && currentLevelIndex >= window.LEVELS.length - 1) {
+                if (typeof SaveManager !== 'undefined') SaveManager.reset();
+                levelCoinHistory = [];
+                const continueBtn = document.getElementById('continue-btn');
+                if (continueBtn) continueBtn.style.display = 'none';
+                loadLevel(0);
+            } else {
+                loadLevel(currentLevelIndex);
+            }
             return;
         }
         if (currentLevel && currentLevel.bossPhaseCheckpoint) {
@@ -289,14 +322,7 @@ if (overlayBtnNext) {
 }
 
 if (startBtn) {
-    startBtn.addEventListener('click', () => {
-        // "Nouvelle partie" : efface l'ancienne sauvegarde, remet les pièces à 0 et repart au niveau 1
-        localStorage.removeItem('labyrinthe_save');
-        levelCoinHistory = [];
-        loadLevel(0);
-        saveProgress();
-        startGame();
-    });
+    startBtn.onclick = handleNewGameClick;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -341,9 +367,13 @@ function saveBossPhaseCheckpoint(boss) {
     }
 
     currentLevel.bossPhaseCheckpoint = {
+        type: 'bossPhase',
+        x: safePos.x,
+        y: safePos.y,
         safePos,
         bossHp: boss.hp,
         bossMaxHp: boss.maxHp,
+        phase3Step: boss.phase3Step || 'classic',
         bossSpawnX: boss.spawnX !== undefined ? boss.spawnX : boss.x,
         bossSpawnY: boss.spawnY !== undefined ? boss.spawnY : boss.y,
         map: JSON.parse(JSON.stringify(currentLevel.map)),
@@ -354,11 +384,16 @@ function saveBossPhaseCheckpoint(boss) {
         pumpkins: JSON.parse(JSON.stringify(currentLevel.pumpkins || [])),
         tombstones: JSON.parse(JSON.stringify(currentLevel.tombstones || [])),
         bows: JSON.parse(JSON.stringify(currentLevel.bows || [])),
+        vampiresAlive: (currentLevel.vampires || []).map(v => v.alive),
         spiders: JSON.parse(JSON.stringify(currentLevel.spiders || [])),
         bats: JSON.parse(JSON.stringify(currentLevel.bats || [])),
         skulls: JSON.parse(JSON.stringify(currentLevel.skulls || [])),
         bones: JSON.parse(JSON.stringify(currentLevel.bones || []))
     };
+
+    if (typeof SaveManager !== 'undefined') {
+        SaveManager.saveCheckpoint(currentLevel.bossPhaseCheckpoint);
+    }
 }
 
 function restoreBossPhaseCheckpoint() {
@@ -399,6 +434,16 @@ function restoreBossPhaseCheckpoint() {
 
     if (initialLevel) {
         currentLevel.vampires = initialLevel.vampires;
+        currentLevel.vampires.forEach((v, idx) => {
+            v.fromX = v.x;
+            v.fromY = v.y;
+            v.chasing = false;
+            v.alertTimer = 0;
+            v.stepStartTime = 0;
+            if (Array.isArray(snap.vampiresAlive) && snap.vampiresAlive[idx] !== undefined) {
+                v.alive = snap.vampiresAlive[idx];
+            }
+        });
         currentLevel.zombies = initialLevel.zombies;
         currentLevel.witches = initialLevel.witches;
     }
@@ -474,6 +519,8 @@ function restoreBossPhaseCheckpoint() {
         boss.dashAim = null;
         boss.isDashing = false;
         boss.stunEnd = 0;
+        boss.dyingEndTime = 0;
+        boss.dyingStartTime = 0;
         boss.behindCoverSince = null;
         boss.cooldownEnd = now + 1200;
 

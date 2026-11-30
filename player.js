@@ -18,8 +18,8 @@ function movePlayer(dx, dy) {
     currentLevel.player.fromY = currentLevel.player.y;
     currentLevel.player.moveStartTime = now;
 
-    const newX = currentLevel.player.x + dx;
-    const newY = currentLevel.player.y + dy;
+    let newX = currentLevel.player.x + dx;
+    let newY = currentLevel.player.y + dy;
 
     // Bloque si Mur (1), Pierre Tombale (2) ou Troll (3)
     if (currentLevel.map[newY] === undefined || currentLevel.map[newY][newX] !== 0) return;
@@ -57,6 +57,9 @@ function movePlayer(dx, dy) {
                 skulls: JSON.parse(JSON.stringify(currentLevel.skulls || [])),
                 bones: JSON.parse(JSON.stringify(currentLevel.bones || []))
             };
+            if (typeof SaveManager !== 'undefined') {
+                SaveManager.saveCheckpoint({ type: 'checkpoint', ...currentLevel.lastCheckpoint });
+            }
         }
     }
 
@@ -115,6 +118,9 @@ function movePlayer(dx, dy) {
 
     // Gestion de la téléportation en premier
     handleTeleport(currentLevel.player.x, currentLevel.player.y);
+    // Synchronise les coordonnées si un téléporteur a déplacé le joueur
+    newX = currentLevel.player.x;
+    newY = currentLevel.player.y;
 
     // Réveil immédiat de tous les vampires qui ont une ligne de vue dégagée
     currentLevel.vampires.forEach(v => {
@@ -226,6 +232,7 @@ function movePlayer(dx, dy) {
         if (v.alive && v.x === newX && v.y === newY) {
             if (currentLevel.player.garlicPowerTime > 0) {
                 v.alive = false;
+                if (typeof SaveManager !== 'undefined') SaveManager.recordStat('vampiresKilled', 1);
             } else {
                 triggerGameOver("Un vampire t'a mordu !", "vampire");
             }
@@ -326,6 +333,9 @@ function triggerGameOver(msg, deathType = 'default') {
     setTimeout(() => {
         isDying = false;
         isGameOver = true;
+        if (typeof SaveManager !== 'undefined') {
+            SaveManager.recordStat('deaths', 1);
+        }
 
         // Force l'alignement exact de toutes les entités sur leur case finale
         if (currentLevel) {
@@ -360,9 +370,13 @@ function triggerGameOver(msg, deathType = 'default') {
         if (overlayMsg) overlayMsg.textContent = msg;
 
         if (overlayBtnReplay) {
-            overlayBtnReplay.textContent = (currentLevel && currentLevel.lastCheckpoint) 
-                ? "Reprendre au Checkpoint 🏳️" 
-                : "Réessayer";
+            if (currentLevel && currentLevel.bossPhaseCheckpoint) {
+                overlayBtnReplay.textContent = "Reprendre la Phase du Boss 🧌";
+            } else if (currentLevel && currentLevel.lastCheckpoint) {
+                overlayBtnReplay.textContent = "Reprendre au Checkpoint 🏳️";
+            } else {
+                overlayBtnReplay.textContent = "Réessayer";
+            }
         }
 
         if (overlayBtnNext) overlayBtnNext.style.display = "none";
@@ -375,6 +389,13 @@ function triggerVictory() {
     if (overlayTitle) {
         overlayTitle.textContent = "🎉 Niveau Terminé !";
         overlayTitle.style.color = "#28a745";
+    }
+    if (typeof SaveManager !== 'undefined') {
+        const currentCoins = levelCoinHistory[currentLevelIndex] || {
+            got: currentLevel.coins.filter(c => c.collected).length,
+            total: currentLevel.coins.length
+        };
+        SaveManager.completeLevel(currentLevelIndex, currentCoins);
     }
 
     let cumulativeGot = 0;
@@ -392,7 +413,37 @@ function triggerVictory() {
         if (overlayBtnReplay) overlayBtnReplay.textContent = "Rejouer";
         if (overlayBtnNext) overlayBtnNext.style.display = "inline-block";
     } else {
-        if (overlayMsg) overlayMsg.textContent = `Félicitations, tu as terminé tous les niveaux du jeu !${bonusText}`;
+        const coinPercentage = cumulativeTotal > 0 ? Math.round((cumulativeGot / cumulativeTotal) * 100) : 100;
+        const missingCoins = Math.max(0, cumulativeTotal - cumulativeGot);
+
+        const saveData = (typeof SaveManager !== 'undefined') ? SaveManager.getData() : null;
+        const stats = (saveData && saveData.stats) ? saveData.stats : { deaths: 0, vampiresKilled: 0, monstersDefeated: 0 };
+        const score = (typeof SaveManager !== 'undefined')
+            ? SaveManager.getFinalScore()
+            : { formattedTotalTime: '00:00', bonusSeconds: 0, formattedFinalTime: '00:00' };
+
+        const rewardHTML = (window.SecretReward && typeof window.SecretReward.renderTierHTML === 'function')
+            ? window.SecretReward.renderTierHTML(coinPercentage, missingCoins)
+            : '';
+
+        if (overlayMsg) {
+            overlayMsg.innerHTML = `
+                <div style="text-align:left;max-width:360px;margin:0 auto;color:#e5e7eb;font-size:0.9rem;">
+                    <p style="text-align:center;margin:0 0 10px;color:#d1d5db;">
+                        Félicitations, tu as survécu à tous les niveaux du Manoir !
+                    </p>
+                    <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:10px 14px;line-height:1.65;">
+                        <div style="font-weight:700;color:#ff9e00;margin-bottom:4px;text-align:center;">📜 Bilan de l'expédition</div>
+                        <div>⏱️ Temps brut : <strong>${score.formattedTotalTime}</strong></div>
+                        <div>🪙 Réduction pièces : <strong style="color:#4ade80;">-${score.bonusSeconds}s</strong></div>
+                        <div>🏆 Temps Final officiel : <strong style="color:#ffd166;font-size:1.02rem;">${score.formattedFinalTime}</strong></div>
+                        <div>💰 Pièces récoltées : <strong>${cumulativeGot} / ${cumulativeTotal}</strong> (${coinPercentage} %)</div>
+                        <div>💀 Morts : <strong>${stats.deaths}</strong> &nbsp;|&nbsp; 🧛 Vampires éliminés : <strong>${stats.vampiresKilled}</strong></div>
+                    </div>
+                    ${rewardHTML}
+                </div>
+            `;
+        }
         if (overlayBtnReplay) overlayBtnReplay.textContent = "Recommencer le jeu";
         if (overlayBtnNext) overlayBtnNext.style.display = "none";
     }
@@ -481,6 +532,16 @@ function respawnAtCheckpoint() {
             t.isDashing = false;
             t.stunEnd = 0;
             t.cooldownEnd = now + 1000;
+            t.dyingEndTime = 0;
+            t.dyingStartTime = 0;
+        });
+    }
+    if (snap.bats) {
+        currentLevel.bats = JSON.parse(JSON.stringify(snap.bats));
+        currentLevel.bats.forEach(b => {
+            b.fromX = b.x;
+            b.fromY = b.y;
+            b.stepStartTime = 0;
         });
     }
 

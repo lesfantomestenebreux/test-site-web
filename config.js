@@ -65,6 +65,28 @@ function startGame() {
     if (typeof startGameCycle === 'function') startGameCycle();
 }
 
+function handleNewGameClick() {
+    const launchNewGame = () => {
+        if (typeof SaveManager !== 'undefined') {
+            SaveManager.reset();
+        }
+        levelCoinHistory = [];
+        const continueBtn = document.getElementById('continue-btn');
+        if (continueBtn) continueBtn.style.display = 'none';
+
+        loadLevel(0);
+        startGame();
+        if (typeof saveProgress === 'function') saveProgress();
+    };
+
+    if (typeof SaveManager !== 'undefined') {
+        SaveManager.confirmNewGame(launchNewGame);
+    } else {
+        launchNewGame();
+    }
+}
+window.handleNewGameClick = handleNewGameClick;
+
 /* ==========================================================================
    PARSEUR DE MATRICE COMPLET
    ========================================================================== */
@@ -250,12 +272,14 @@ function loadLevel(index) {
     if (overlay) overlay.style.display = "none";
     if (overlayBtnNext) overlayBtnNext.style.display = "none";
 
+    window.cameraScale = 1;
+    resizeGame();
+
     const startPx = currentLevel.player.x * cellSize + cellSize / 2;
     const startPy = currentLevel.player.y * cellSize + cellSize / 2;
     cameraX = canvas ? Math.min(0, Math.max(canvas.width - currentLevel.cols * cellSize, canvas.width / 2 - startPx)) : 0;
     cameraY = canvas ? Math.min(0, Math.max(canvas.height - currentLevel.rows * cellSize, canvas.height / 2 - startPy)) : 0;
 
-    resizeGame();
     if (gameStarted) {
         if (typeof startGameCycle === 'function') startGameCycle();
     } else {

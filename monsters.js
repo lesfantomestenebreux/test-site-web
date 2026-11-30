@@ -6,8 +6,7 @@ function startGameCycle() {
     if (gameTimer) clearInterval(gameTimer);
 
     gameTimer = setInterval(() => {
-        if (isGameOver || hasWon || !currentLevel) return;
-
+        if (isGameOver || isDying || hasWon || !currentLevel) return;
         // --- A. DÉCOMPTE EFFETS BONUS ---
         if (currentLevel.player.garlicPowerTime > 0) {
             currentLevel.player.garlicPowerTime--;
@@ -132,6 +131,7 @@ function startGameCycle() {
             if (v.x === currentLevel.player.x && v.y === currentLevel.player.y) {
                 if (hasGarlic) {
                     v.alive = false;
+                    if (typeof SaveManager !== 'undefined') SaveManager.recordStat('vampiresKilled', 1);
                 } else {
                     triggerGameOver("Un vampire t'a mordu !", "vampire");
                 }
@@ -346,7 +346,7 @@ function updateTrollsAndBows(now) {
     const MINI_TROLL_CHARGE_MS = 1000;      // Temps de charge de leur coup de massue
     const MINI_TROLL_PUSH_STEPS = 1;        // Cases de recul des cases grises
     const BOSS_DEATH_ANIM_MS = 1000;        // Durée de l'animation de mort du Boss
-
+    
     const dt = Math.min((now - (currentLevel._lastTrollTick || now)) / 1000, 0.05);
     currentLevel._lastTrollTick = now;
 
@@ -461,7 +461,7 @@ function updateTrollsAndBows(now) {
         currentLevel.bows.forEach(bow => {
             if (bow.used) return;
 
-            const hasAliveTroll = currentLevel.trolls && currentLevel.trolls.some(t => t.alive);
+            const hasAliveTroll = currentLevel.trolls && currentLevel.trolls.some(t => t.alive && !t.dyingEndTime);
             if (!hasAliveTroll) {
                 bow.chargeStartTime = null;
                 return;
@@ -477,7 +477,7 @@ function updateTrollsAndBows(now) {
                     let targetTroll = null;
                     let bestDist = Infinity;
                     currentLevel.trolls.forEach(t => {
-                        if (!t.alive) return;
+                        if (!t.alive || t.dyingEndTime) return;
                         const d = Math.hypot((t.x + 0.5) - bow.x, (t.y + 0.5) - bow.y);
                         if (d < bestDist) {
                             bestDist = d;
@@ -523,7 +523,7 @@ function updateTrollsAndBows(now) {
             );
 
             if (hitTroll) {
-                hitTroll.hp -= 1;
+                hitTroll.hp = Math.max(0, (hitTroll.hp || 0) - 1);
 
                 if (hitTroll.hp === 2) {
                     // Phase 2 : apparition des Mini-Trolls + sauvegarde automatique de phase
@@ -595,6 +595,7 @@ function updateTrollsAndBows(now) {
                     }
                     currentLevel.miniTrolls = [];
                     currentLevel.keys.push({ x: t.x, y: t.y, collected: false });
+                    if (typeof SaveManager !== 'undefined') SaveManager.recordStat('monstersDefeated', 1);
                     updateStatsUI();
                 }
                 return;

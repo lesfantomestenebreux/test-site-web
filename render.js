@@ -675,7 +675,7 @@ function render() {
         currentLevel.trolls.forEach(t => {
             if (!t.alive) return;
             // --- ANIMATION DE MORT SPECTACULAIRE DU BOSS (1500 MS) ---
-            if (t.dyingEndTime && t.dyingEndTime > now) {
+            if (t.dyingEndTime && t.dyingEndTime > 0) {
                 const totalMs = (t.dyingEndTime - t.dyingStartTime) || 1500;
                 const progress = Math.min(1, Math.max(0, (now - t.dyingStartTime) / totalMs));
                 const cx = (t.x + 1) * cellSize;
@@ -722,11 +722,6 @@ function render() {
                     ctx.textAlign = "center";
                     ctx.textBaseline = "middle";
                     ctx.fillText("🧌", 0, 0);
-
-                    // Flash coloré superposé sur le Boss
-                    ctx.globalCompositeOperation = "source-atop";
-                    ctx.fillStyle = isWhiteFlash ? "rgba(255, 255, 255, 0.55)" : "rgba(255, 30, 50, 0.55)";
-                    ctx.fillRect(-cellSize, -cellSize, cellSize * 2, cellSize * 2);
                     ctx.restore();
                 }
 
@@ -961,11 +956,14 @@ function render() {
                 ctx.fillText("💫", centerX, drawY * cellSize - cellSize * 0.45 + dizzyBob);
             }
 
-            const hearts = "❤️".repeat(t.hp) + "🖤".repeat(t.maxHp - t.hp);
+            const safeHp = Math.max(0, t.hp || 0);
+            const safeMaxHp = Math.max(safeHp, t.maxHp || 3);
+            const hearts = "❤️".repeat(safeHp) + "🖤".repeat(safeMaxHp - safeHp);
             ctx.font = `${Math.max(10, Math.floor(cellSize * 0.34))}px sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(hearts, centerX, drawY * cellSize - 6);
+            
         });
     }
 
