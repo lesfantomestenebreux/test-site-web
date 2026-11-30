@@ -6,17 +6,12 @@
     const REWARD_CONFIG = {
         lowTier: {
             title: "🗝️ Un secret sommeille encore dans le Manoir...",
-            message: "Récolte au moins 50 % des pièces du jeu pour débloquer le premier indice secret, et 100 % pour révéler l'exclusivité 2027 !"
+            message: "Récolte 100% des pièces du jeu pour débloquer l'indice secret !"
         },
-        midTier: {
-            title: "🕯️ Indice Secret Débloqué !",
-            message: "Tu te rapproches de la vérité... Les murs du Manoir cachent quelque chose pour 2027. Trouve toutes les pièces restantes pour accéder à la révélation complète !",
-            actionLabel: "", // Laisser vide pour masquer le bouton optionnel
-            actionUrl: ""
-        },
+    
         maxTier: {
             title: "🏆 Maître du Manoir — Secret 2027 Débloqué !",
-            message: "Incroyable ! Tu as récolté 100 % des pièces du Manoir. Voici ton accès exclusif au projet 2027 des Fantômes Ténébreux :",
+            message: "Incroyable ! Tu as récolté 100 % des pièces du Manoir. Voici l'indice secret :",
             secretCode: "FANTOMES-2027-OR",
             buttonLabel: "🎬 Découvrir le secret 2027",
             // Renseigne ici un lien vidéo (.mp4, YouTube, etc.) dès qu'il sera prêt :
@@ -52,25 +47,6 @@
                                 ${cfg.buttonLabel}
                             </button>
                         </div>
-                    </div>
-                `;
-            }
-
-            // Palier 50 % à 99 % : Indice secret + pièces manquantes
-            if (pct >= 50) {
-                const cfg = this.config.midTier;
-                const optionalBtn = (cfg.actionLabel && cfg.actionUrl)
-                    ? `<div style="margin-top:8px;"><a href="${cfg.actionUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#ff6600;color:#111;font-weight:700;text-decoration:none;font-size:0.85rem;">${cfg.actionLabel}</a></div>`
-                    : '';
-
-                return `
-                    <div style="margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(168,85,247,0.14);border:1.5px solid #a855f7;text-align:center;color:#f3f4f6;">
-                        <div style="font-weight:700;color:#d8b4fe;font-size:0.98rem;margin-bottom:6px;">${cfg.title}</div>
-                        <p style="margin:0 0 6px;font-size:0.85rem;line-height:1.4;color:#e5e7eb;">${cfg.message}</p>
-                        <div style="font-size:0.82rem;color:#fcd34d;font-weight:600;">
-                            🪙 Il te manque encore ${missing} pièce${missing > 1 ? 's' : ''} pour atteindre les 100 % !
-                        </div>
-                        ${optionalBtn}
                     </div>
                 `;
             }

@@ -17,18 +17,38 @@
             .replace(/'/g, "&#39;");
     }
 
+    function formatSeconds(totalSeconds) {
+        const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+
     function normalizeTopList(data) {
         const rawList = Array.isArray(data)
             ? data
             : (data && Array.isArray(data.top) ? data.top : []);
 
-        return rawList.slice(0, 10).map((entry) => ({
-            pseudo: String(entry.pseudo || "Anonyme").trim().slice(0, 20),
-            formattedTime: entry.formattedTime || entry.formattedFinalTime || "00:00",
-            coins: Number.isFinite(Number(entry.coins))
-                ? Number(entry.coins)
-                : (Number.isFinite(Number(entry.totalCoins)) ? Number(entry.totalCoins) : 0)
-        }));
+        return rawList.slice(0, 10).map((entry) => {
+            const rawSec = Number(entry.finalTime);
+            let formattedTime = "00:00";
+
+            if (entry.finalTime !== undefined && entry.finalTime !== null && entry.finalTime !== "" && Number.isFinite(rawSec)) {
+                formattedTime = formatSeconds(rawSec);
+            } else if (typeof entry.formattedTime === "string" && /^\d{1,3}:\d{2}$/.test(entry.formattedTime.trim())) {
+                formattedTime = entry.formattedTime.trim();
+            } else if (typeof entry.formattedFinalTime === "string" && /^\d{1,3}:\d{2}$/.test(entry.formattedFinalTime.trim())) {
+                formattedTime = entry.formattedFinalTime.trim();
+            }
+
+            return {
+                pseudo: String(entry.pseudo || "Anonyme").trim().slice(0, 20),
+                formattedTime,
+                coins: Number.isFinite(Number(entry.coins))
+                    ? Number(entry.coins)
+                    : (Number.isFinite(Number(entry.totalCoins)) ? Number(entry.totalCoins) : 0)
+            };
+        });
     }
 
     const Leaderboard = {
@@ -107,31 +127,31 @@
             }
         },
 
-        renderLeaderboardHTML() {
-            const formBlock = scoreSubmitted
-                ? `<div id="leaderboard-form-area" style="margin-bottom:10px;padding:7px 10px;border-radius:8px;background:rgba(40,167,69,0.18);border:1px solid #28a745;color:#4ade80;font-weight:700;text-align:center;font-size:0.86rem;">
-                       ✅ Score enregistré !
-                   </div>`
-                : `<div id="leaderboard-form-area" style="margin-bottom:10px;">
-                       <div style="display:flex;gap:6px;align-items:center;">
-                           <input id="leaderboard-pseudo" type="text" maxlength="20" placeholder="Ton pseudo..." autocomplete="off"
-                               style="flex:1;min-width:0;padding:7px 10px;border-radius:8px;border:1px solid #4b5563;background:#0f131c;color:#f3f4f6;font-size:0.85rem;outline:none;">
-                           <button id="leaderboard-submit-btn" type="button"
-                               style="padding:7px 12px;border-radius:8px;border:none;background:linear-gradient(135deg,#ff6600,#ff9e00);color:#111;font-weight:700;font-size:0.83rem;cursor:pointer;white-space:nowrap;">
-                               🏆 Envoyer mon score
-                           </button>
-                       </div>
-                       <div id="leaderboard-feedback" style="margin-top:5px;font-size:0.78rem;color:#f87171;min-height:14px;text-align:center;"></div>
-                   </div>`;
+        setStatus(text, tone = "info") {
+            const statusEl = document.getElementById("leaderboard-status");
+            if (!statusEl) return;
 
+            const colors = {
+                info: "#9ca3af",
+                loading: "#fcd34d",
+                success: "#4ade80",
+                error: "#f87171"
+            };
+            statusEl.style.color = colors[tone] || colors.info;
+            statusEl.textContent = text;
+        },
+
+        renderLeaderboardHTML(initialStatusText = "⏳ Chargement du classement...") {
             return `
-                <div style="margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(15,23,42,0.72);border:1.5px solid rgba(255,102,0,0.55);color:#f3f4f6;text-align:left;">
-                    <div style="font-weight:700;color:#ff9e00;font-size:0.96rem;margin-bottom:8px;text-align:center;">
+                <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.72);border:1.5px solid rgba(255,102,0,0.55);color:#f3f4f6;text-align:left;">
+                    <div style="font-weight:700;color:#ff9e00;font-size:0.88rem;margin-bottom:4px;text-align:center;">
                         🏆 Classement en direct — Top 10
                     </div>
-                    ${formBlock}
-                    <div id="leaderboard-list" style="max-height:175px;overflow-y:auto;font-size:0.82rem;">
-                        <div style="text-align:center;color:#9ca3af;padding:8px 0;">⏳ Chargement du classement...</div>
+                    <div id="leaderboard-status" style="font-size:0.76rem;text-align:center;color:#fcd34d;margin-bottom:6px;">
+                        ${escapeHTML(initialStatusText)}
+                    </div>
+                    <div id="leaderboard-list" style="max-height:150px;overflow-y:auto;overflow-x:hidden;font-size:0.78rem;">
+                        <div style="text-align:center;color:#9ca3af;padding:4px 0;">⏳ Chargement...</div>
                     </div>
                 </div>
             `;
@@ -142,7 +162,7 @@
             if (!listEl) return;
 
             if (!Array.isArray(topList) || topList.length === 0) {
-                listEl.innerHTML = `<div style="text-align:center;color:#9ca3af;padding:8px 0;">Aucun score enregistré pour le moment. Sois le premier !</div>`;
+                listEl.innerHTML = `<div style="text-align:center;color:#9ca3af;padding:4px 0;">Aucun score enregistré pour le moment.</div>`;
                 return;
             }
 
@@ -154,22 +174,22 @@
 
                 return `
                     <tr style="background:${rowBg};border-bottom:1px solid rgba(255,255,255,0.06);">
-                        <td style="padding:4px 6px;font-weight:700;color:${rankColor};white-space:nowrap;">${rankLabel}</td>
-                        <td style="padding:4px 6px;color:#f3f4f6;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHTML(entry.pseudo)}</td>
-                        <td style="padding:4px 6px;color:#4ade80;font-weight:700;text-align:right;white-space:nowrap;">${escapeHTML(entry.formattedTime)}</td>
-                        <td style="padding:4px 6px;color:#fcd34d;text-align:right;white-space:nowrap;">🪙 ${entry.coins}</td>
+                        <td style="padding:2px 4px;font-weight:700;color:${rankColor};white-space:nowrap;width:46px;">${rankLabel}</td>
+                        <td style="padding:2px 4px;color:#f3f4f6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHTML(entry.pseudo)}</td>
+                        <td style="padding:2px 4px;color:#4ade80;font-weight:700;text-align:right;white-space:nowrap;width:54px;">${escapeHTML(entry.formattedTime)}</td>
+                        <td style="padding:2px 4px;color:#fcd34d;text-align:right;white-space:nowrap;width:52px;">🪙${entry.coins}</td>
                     </tr>
                 `;
             }).join("");
 
             listEl.innerHTML = `
-                <table style="width:100%;border-collapse:collapse;">
+                <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
                     <thead>
-                        <tr style="color:#9ca3af;font-size:0.74rem;border-bottom:1px solid rgba(255,255,255,0.14);">
-                            <th style="padding:3px 6px;text-align:left;">Rang</th>
-                            <th style="padding:3px 6px;text-align:left;">Pseudo</th>
-                            <th style="padding:3px 6px;text-align:right;">Temps</th>
-                            <th style="padding:3px 6px;text-align:right;">Pièces</th>
+                        <tr style="color:#9ca3af;font-size:0.70rem;border-bottom:1px solid rgba(255,255,255,0.14);">
+                            <th style="padding:2px 4px;text-align:left;width:46px;">Rang</th>
+                            <th style="padding:2px 4px;text-align:left;">Pseudo</th>
+                            <th style="padding:2px 4px;text-align:right;width:54px;">Temps</th>
+                            <th style="padding:2px 4px;text-align:right;width:52px;">Pièces</th>
                         </tr>
                     </thead>
                     <tbody>

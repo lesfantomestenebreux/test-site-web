@@ -416,27 +416,36 @@ function triggerVictory() {
             ? SaveManager.getFinalScore()
             : { finalTime: 0, totalCoins: cumulativeGot, formattedTotalTime: '00:00', bonusSeconds: 0, formattedFinalTime: '00:00' };
 
+        const pseudo = (window.chosenPseudo || "").trim();
+        const hasValidPseudo = pseudo.length >= 3 && pseudo.length <= 20;
+
+        const initialStatus = hasValidPseudo
+            ? `⏳ Envoi automatique du score de ${pseudo}...`
+            : (pseudo.length > 0
+                ? "ℹ️ Pseudo trop court (3 car. min) — score non classé."
+                : "ℹ️ Aucun pseudo renseigné — score non classé.");
+
         const rewardHTML = (window.SecretReward && typeof window.SecretReward.renderTierHTML === 'function')
             ? window.SecretReward.renderTierHTML(coinPercentage, missingCoins)
             : '';
 
         const leaderboardHTML = (window.Leaderboard && typeof window.Leaderboard.renderLeaderboardHTML === 'function')
-            ? window.Leaderboard.renderLeaderboardHTML()
+            ? window.Leaderboard.renderLeaderboardHTML(initialStatus)
             : '';
 
         if (overlayMsg) {
             overlayMsg.innerHTML = `
-                <div style="text-align:left;max-width:380px;width:100%;margin:0 auto;color:#e5e7eb;font-size:0.9rem;">
-                    <p style="text-align:center;margin:0 0 10px;color:#d1d5db;">
-                        Félicitations, tu as survécu à tous les niveaux du Manoir !
-                    </p>
-                    <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:10px 14px;line-height:1.65;">
-                        <div style="font-weight:700;color:#ff9e00;margin-bottom:4px;text-align:center;">📜 Bilan de l'expédition</div>
-                        <div>⏱️ Temps brut : <strong>${score.formattedTotalTime}</strong></div>
-                        <div>🪙 Réduction pièces : <strong style="color:#4ade80;">-${score.bonusSeconds}s</strong></div>
-                        <div>🏆 Temps Final officiel : <strong style="color:#ffd166;font-size:1.02rem;">${score.formattedFinalTime}</strong></div>
-                        <div>💰 Pièces récoltées : <strong>${cumulativeGot} / ${cumulativeTotal}</strong> (${coinPercentage} %)</div>
-                        <div>💀 Morts : <strong>${stats.deaths}</strong> &nbsp;|&nbsp; 🧛 Vampires éliminés : <strong>${stats.vampiresKilled}</strong></div>
+                <div style="text-align:left;max-width:380px;width:100%;margin:0 auto;color:#e5e7eb;font-size:0.82rem;">
+                    <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:7px 10px;line-height:1.45;">
+                        <div style="font-weight:700;color:#ff9e00;margin-bottom:4px;text-align:center;font-size:0.86rem;">📜 Bilan de l'expédition</div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;">
+                            <div>⏱️ Brut : <strong>${score.formattedTotalTime}</strong></div>
+                            <div>🪙 Bonus : <strong style="color:#4ade80;">-${score.bonusSeconds}s</strong></div>
+                            <div>🏆 Final : <strong style="color:#ffd166;">${score.formattedFinalTime}</strong></div>
+                            <div>💰 Pièces : <strong>${cumulativeGot}/${cumulativeTotal}</strong> (${coinPercentage}%)</div>
+                            <div>💀 Morts : <strong>${stats.deaths}</strong></div>
+                            <div>🧛 Vampires : <strong>${stats.vampiresKilled}</strong></div>
+                        </div>
                     </div>
                     ${rewardHTML}
                     ${leaderboardHTML}
@@ -444,57 +453,30 @@ function triggerVictory() {
             `;
         }
 
-        // Chargement immédiat du Top 10 et branchement du bouton d'envoi
+        // Envoi automatique du score ou simple chargement du Top 10
         if (window.Leaderboard) {
-            window.Leaderboard.fetchTop10()
-                .then((topList) => window.Leaderboard.updateListUI(topList))
-                .catch(() => {
-                    const listEl = document.getElementById('leaderboard-list');
-                    if (listEl) {
-                        listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:8px 0;">⚠️ Impossible de charger le classement.</div>`;
-                    }
-                });
-
-            const submitBtn = document.getElementById('leaderboard-submit-btn');
-            const pseudoInput = document.getElementById('leaderboard-pseudo');
-            const feedbackEl = document.getElementById('leaderboard-feedback');
-
-            if (submitBtn && pseudoInput) {
-                const handleSubmit = async () => {
-                    const pseudo = pseudoInput.value.trim();
-                    if (pseudo.length < 3 || pseudo.length > 20) {
-                        if (feedbackEl) feedbackEl.textContent = "Ton pseudo doit faire entre 3 et 20 caractères.";
-                        return;
-                    }
-
-                    submitBtn.disabled = true;
-                    submitBtn.textContent = "⏳ Envoi...";
-                    if (feedbackEl) feedbackEl.textContent = "";
-
-                    try {
-                        const finalScore = (typeof SaveManager !== 'undefined') ? SaveManager.getFinalScore() : score;
-                        const updatedTop = await window.Leaderboard.submitScore(pseudo, finalScore);
-
-                        const formArea = document.getElementById('leaderboard-form-area');
-                        if (formArea) {
-                            formArea.innerHTML = `
-                                <div style="padding:7px 10px;border-radius:8px;background:rgba(40,167,69,0.18);border:1px solid #28a745;color:#4ade80;font-weight:700;text-align:center;font-size:0.86rem;">
-                                    ✅ Score enregistré !
-                                </div>
-                            `;
-                        }
+            if (hasValidPseudo) {
+                window.Leaderboard.submitScore(pseudo, score)
+                    .then((updatedTop) => {
+                        window.Leaderboard.setStatus("✅ Score enregistré !", "success");
                         window.Leaderboard.updateListUI(updatedTop);
-                    } catch (err) {
-                        submitBtn.disabled = false;
-                        submitBtn.textContent = "🏆 Envoyer mon score";
-                        if (feedbackEl) feedbackEl.textContent = err.message || "Erreur lors de l'envoi du score.";
-                    }
-                };
-
-                submitBtn.addEventListener('click', handleSubmit);
-                pseudoInput.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') handleSubmit();
-                });
+                    })
+                    .catch((err) => {
+                        window.Leaderboard.setStatus(`⚠️ ${err.message || "Envoi impossible."}`, "error");
+                        window.Leaderboard.fetchTop10()
+                            .then((topList) => window.Leaderboard.updateListUI(topList))
+                            .catch(() => {});
+                    });
+            } else {
+                window.Leaderboard.setStatus(initialStatus, "info");
+                window.Leaderboard.fetchTop10()
+                    .then((topList) => window.Leaderboard.updateListUI(topList))
+                    .catch(() => {
+                        const listEl = document.getElementById('leaderboard-list');
+                        if (listEl) {
+                            listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:4px 0;">⚠️ Impossible de charger le classement.</div>`;
+                        }
+                    });
             }
         }
 

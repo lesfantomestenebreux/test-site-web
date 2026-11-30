@@ -58,6 +58,80 @@ function setPlayerAvatar(avatar) {
         }
     });
 }
+// Pseudo du joueur pour le classement (persistant)
+window.chosenPseudo = (localStorage.getItem('labyrinth_pseudo') || "").trim().slice(0, 20);
+
+function setPlayerPseudo(rawPseudo) {
+    const clean = String(rawPseudo ?? "").trim().slice(0, 20);
+    window.chosenPseudo = clean;
+
+    if (clean) {
+        localStorage.setItem('labyrinth_pseudo', clean);
+    } else {
+        localStorage.removeItem('labyrinth_pseudo');
+    }
+
+    const badge = document.getElementById('pseudo-badge');
+    if (badge) {
+        badge.textContent = `👤 ${clean || "Invité"}`;
+    }
+
+    const startInput = document.getElementById('start-pseudo-input');
+    if (startInput && document.activeElement !== startInput) {
+        startInput.value = clean;
+    }
+}
+window.setPlayerPseudo = setPlayerPseudo;
+
+function openPseudoEditor() {
+    let modal = document.getElementById('pseudo-edit-modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'pseudo-edit-modal';
+        modal.style.cssText = [
+            'position:fixed', 'inset:0', 'z-index:9999',
+            'display:flex', 'align-items:center', 'justify-content:center',
+            'background:rgba(10, 12, 20, 0.82)', 'backdrop-filter:blur(4px)'
+        ].join(';');
+
+        modal.innerHTML = `
+            <div style="background:#1c2030;border:2px solid #ff6600;border-radius:12px;padding:20px;max-width:340px;width:90%;text-align:center;color:#f3f4f6;box-shadow:0 12px 32px rgba(0,0,0,0.6);">
+                <h4 style="margin:0 0 10px;color:#ff9e00;font-size:1.1rem;">👤 Ton pseudo</h4>
+                <input id="pseudo-modal-input" type="text" maxlength="20" placeholder="3 à 20 caractères..." autocomplete="off"
+                    style="width:100%;padding:8px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #4b5563;background:#0f131c;color:#f3f4f6;text-align:center;font-size:0.95rem;outline:none;">
+                <div style="display:flex;gap:10px;justify-content:center;">
+                    <button id="pseudo-modal-cancel" type="button" style="padding:7px 16px;border-radius:8px;border:1px solid #4b5563;background:#2b3145;color:#f3f4f6;cursor:pointer;font-weight:600;">Annuler</button>
+                    <button id="pseudo-modal-save" type="button" style="padding:7px 16px;border-radius:8px;border:none;background:#ff6600;color:#111;cursor:pointer;font-weight:700;">Valider</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+
+    const input = document.getElementById('pseudo-modal-input');
+    const cancelBtn = document.getElementById('pseudo-modal-cancel');
+    const saveBtn = document.getElementById('pseudo-modal-save');
+
+    input.value = window.chosenPseudo || "";
+    modal.style.display = 'flex';
+    setTimeout(() => input.focus(), 20);
+
+    const saveAndClose = () => {
+        setPlayerPseudo(input.value);
+        modal.style.display = 'none';
+    };
+
+    cancelBtn.onclick = () => { modal.style.display = 'none'; };
+    saveBtn.onclick = saveAndClose;
+    input.onkeydown = (e) => {
+        if (e.key === 'Enter') saveAndClose();
+        if (e.key === 'Escape') modal.style.display = 'none';
+    };
+}
+window.openPseudoEditor = openPseudoEditor;
+
+// Pré-remplit #start-pseudo-input et #pseudo-badge dès le chargement
+setPlayerPseudo(window.chosenPseudo);
 
 function startGame() {
     gameStarted = true;
@@ -66,6 +140,9 @@ function startGame() {
 }
 
 function handleNewGameClick() {
+    const startInput = document.getElementById('start-pseudo-input');
+    if (startInput) setPlayerPseudo(startInput.value);
+
     const launchNewGame = () => {
         if (typeof SaveManager !== 'undefined') {
             SaveManager.reset();

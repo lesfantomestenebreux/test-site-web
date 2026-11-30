@@ -250,12 +250,18 @@
                 return;
             }
 
+            const hostContainer =
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.getElementById('game-wrapper') ||
+                document.body;
+
             let modal = document.getElementById('save-confirm-modal');
             if (!modal) {
                 modal = document.createElement('div');
                 modal.id = 'save-confirm-modal';
                 modal.style.cssText = [
-                    'position:fixed', 'inset:0', 'z-index:9999',
+                    'position:fixed', 'inset:0', 'z-index:2147483646',
                     'display:flex', 'align-items:center', 'justify-content:center',
                     'background:rgba(10, 12, 20, 0.82)', 'backdrop-filter:blur(4px)',
                     'font-family:inherit'
@@ -271,7 +277,10 @@
                         </div>
                     </div>
                 `;
-                document.body.appendChild(modal);
+            }
+
+            if (modal.parentElement !== hostContainer) {
+                hostContainer.appendChild(modal);
             }
 
             modal.style.display = 'flex';

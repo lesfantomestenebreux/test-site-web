@@ -143,6 +143,20 @@
             z-index: 20;
             backdrop-filter: blur(3px);
         }
+        #status-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(10, 12, 16, 0.92);
+            border-radius: 12px;
+            display: none;
+            flex-direction: column;
+            justify-content: safe center;
+            align-items: center;
+            z-index: 20;
+            backdrop-filter: blur(3px);
+            overflow-y: auto;
+            padding: 16px 12px;
+        }
         #game-wrapper:fullscreen {
     background-color: #0d0f12;
     display: flex;
@@ -244,7 +258,8 @@
     <!-- Conteneur de jeu (Tout ce qui est ici sera visible en plein écran) -->
     <div id="game-wrapper">
         <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3">
-            <div class="stat-badge text-light">🪙 Pièces : <span id="coin-status" class="text-warning">0 / 0</span></div>
+            <div class="stat-badge text-dark">🪙 Pièces : <span id="coin-status" class="text-warning">0 / 0</span></div>
+            <button id="pseudo-badge" type="button" class="stat-badge text-dark" onclick="openPseudoEditor()" style="cursor: pointer;" title="Modifier ton pseudo">👤 Invité</button>
             <button id="fullscreen-btn" class="btn btn-sm btn-outline-warning" onclick="toggleFullScreen()">⛶ Plein écran</button>
             <button id="reset-btn" class="btn btn-sm btn-outline-danger">🔄 Recommencer</button>
             <button id="help-btn" class="btn btn-sm btn-outline-info fw-bold" onclick="window.GuideModule.open(0)" title="Guide du jeu">❓</button>
@@ -276,11 +291,16 @@
                         <div style="font-size: 1.4rem;">👨‍🦱</div>
                     </div>
                 </div>
+                <div class="mb-3" style="width: 100%; max-width: 260px;">
+                    <input id="start-pseudo-input" type="text" maxlength="20" placeholder="Ton pseudo pour le classement..." autocomplete="off"
+                        onchange="setPlayerPseudo(this.value)"
+                        style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1.5px solid #ff6600; background: #0f131c; color: #f3f4f6; text-align: center; font-size: 0.9rem; outline: none;">
+                </div>
 
-                <button id="start-btn" class="btn btn-warning btn-lg fw-bold px-5 shadow" style="background-color: #ff6600; border: none; color: #111;">
+                <button id="start-btn" type="button" onclick="handleNewGameClick()" class="btn btn-warning btn-lg fw-bold px-5 shadow" style="background-color: #ff6600; border: none; color: #111;">
                     Commencer !
                 </button>
-                <button id="continue-btn" class="btn btn-info btn-lg fw-bold mt-2" style="display: none;">Continuer (Niveau 1)</button>
+                <button id="continue-btn" type="button" class="btn btn-info btn-lg fw-bold mt-2" style="display: none;">Continuer (Niveau 1)</button>
             </div>
 
             <!-- Overlay Fin de partie (Victoire / Défaite) -->
@@ -317,9 +337,12 @@
 <!-- 1. Données des niveaux -->
 <script src="levels.js"></script>
 
-<!-- 2. Moteur découpé en 5 modules -->
+<!-- 2. Sauvegarde & Moteur du jeu -->
+<script src="save_manager.js"></script>
 <script src="config.js"></script>
 <script src="monsters.js"></script>
+<script src="secret_reward.js"></script>
+<script src="leaderboard.js"></script>
 <script src="player.js"></script>
 <script src="render.js"></script>
 <script src="main.js"></script>
