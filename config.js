@@ -30,7 +30,7 @@ const overlayBtnNext = document.getElementById('overlay-btn-next');
 const resetBtn = document.getElementById('reset-btn');
 
 const startOverlay = document.getElementById('start-overlay');
-const startBtn = document.getElementById('start-btn');
+const startBtn = document.getElementById('new-game-btn');
 
 // Avatar sélectionné par le joueur (par défaut 👩)
 window.chosenAvatar = localStorage.getItem('labyrinth_avatar') || "👩";
@@ -155,9 +155,21 @@ function handleNewGameClick() {
         const continueBtn = document.getElementById('continue-btn');
         if (continueBtn) continueBtn.style.display = 'none';
 
+        gameStarted = false;
+        if (gameTimer) {
+            clearInterval(gameTimer);
+            gameTimer = null;
+        }
         loadLevel(0);
-        if (typeof saveProgress === 'function') saveProgress();
-        startGame();
+
+        if (startOverlay) startOverlay.style.display = 'none';
+
+        if (window.GuideModule && typeof window.GuideModule.openIntroOnly === 'function') {
+            window.GuideModule.firstStartPending = true;
+            window.GuideModule.openIntroOnly();
+        } else {
+            startGame();
+        }
     };
 
     if (typeof SaveManager !== 'undefined') {

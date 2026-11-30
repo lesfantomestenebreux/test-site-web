@@ -293,9 +293,18 @@ if (overlayBtnReplay) {
         if (hasWon) {
             if (window.LEVELS && currentLevelIndex >= window.LEVELS.length - 1) {
                 if (typeof SaveManager !== 'undefined') SaveManager.reset();
+                if (window.Leaderboard && typeof window.Leaderboard.resetSubmissionState === 'function') {
+                    window.Leaderboard.resetSubmissionState();
+                }
                 levelCoinHistory = [];
                 const continueBtn = document.getElementById('continue-btn');
                 if (continueBtn) continueBtn.style.display = 'none';
+
+                gameStarted = false;
+                if (gameTimer) {
+                    clearInterval(gameTimer);
+                    gameTimer = null;
+                }
                 loadLevel(0);
             } else {
                 loadLevel(currentLevelIndex);
