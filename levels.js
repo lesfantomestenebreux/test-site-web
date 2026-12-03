@@ -2,7 +2,7 @@ window.LEVELS = [
 	
     // NIVEAU 1
     {
-        name: "Manoir : Étage 1",
+        name: "Labyrinthe : Étage 1",
         desc: "Échappe aux fantômes 👻 et aux flammes 🔥 pour atteindre la porte 🚪 !",
         playerAvatar: "👩", 
         matrix: [
@@ -22,7 +22,7 @@ window.LEVELS = [
     },
     // NIVEAU 2
     {
-        name: "Manoir : Étage 2",
+        name: "Labyrinthe : Étage 2",
         desc: "Trouve le portail d'entrée E1 pour atteindre la porte de sortie 🚪 !",
         matrix: [
             "# # # # # # # # # # # # # #", 
@@ -43,7 +43,7 @@ window.LEVELS = [
     },
     // NIVEAU 3 (16 x 16)
     {
-        name: "Manoir : Étage 3",
+        name: "Labyrinthe : Étage 3",
         desc: "Trouve la clé 🔑 pour ouvrir la porte centrale 🚪 en traversant les portails !",
         matrix: [
             "# # # # # # # # # # # # # # # #", 
@@ -66,7 +66,7 @@ window.LEVELS = [
     },
     	// NIVEAU 4 (18 x 18)
     {
-        name: "Manoir : Étage 4",
+        name: "Labyrinthe : Étage 4",
         desc: "Trouve la clé 🔑 pour ouvrir la porte centrale 🚪 en traversant les portails !",
         matrix: [
             "# # # # # # # # # # # # # # # # # #", // Ligne 0  : Mur supérieur
@@ -91,7 +91,7 @@ window.LEVELS = [
     },
     	// NIVEAU 5 
     {
-        name: "Manoir : Étage 5",
+        name: "Labyrinthe : Étage 5",
         desc: "Trouve la clé 🔑 et esquive les vempires pour ouvrir la porte centrale 🚪",
         matrix: [
             "# # # # # # # # # # # # # # # # # # # # # #", // Ligne 0  : Mur supérieur
@@ -120,7 +120,7 @@ window.LEVELS = [
     },
     // NIVEAU 6 
     {
-        name: "Manoir : Étage 6",
+        name: "Labyrinthe : Étage 6",
         desc: "trouve la clé 🔑 pour ouvrir la porte 🚪",
         matrix: [
             "# L L L L L L L L L L L # # # # # # # # # # # # #", 
@@ -152,7 +152,7 @@ window.LEVELS = [
     },
     	// NIVEAU 7
     {
-        name: "Manoir : Étage 7",
+        name: "Labyrinthe : Étage 7",
         desc: "trouve les 2 clés 🔑 pour ouvrir la porte 🚪",
         matrix: [
             "# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #", 
@@ -189,7 +189,7 @@ window.LEVELS = [
     },
 	// NIVEAU 8
 	{
-		name: "Manoir : Étage 8",
+		name: "Labyrinthe : Étage 8",
 		desc: "trouve les 3 clés 🔑 pour ouvrir la porte 🚪",
 		matrix: [
 			"# # # # # # # # # # # # # # L # # # # # L # # # # # # # # # # # # # #",
@@ -224,8 +224,8 @@ window.LEVELS = [
 			"# B . B . B B # . # . . # . # # . # . . . Z . . R Z . . . . # X X X #",
 			"# B B B B . . # . M # . # . # . . # . . . . . . . . . . . . # X . X #",
 			"# . . B . B B B # . # . # . # # V # . Z . R . . . . . . . . # X X X #",
-			"# M . . B . . . # . # V # . # # . # . . . . . . . . R . Z . # X X X #",
-			"# E5 . # B B B . # . . . # V . . . # . . G . . . . C . . . . # . J . #",
+			"# M . . B . . . # . # V # . # # . # . . . G . . . . R . Z . # X X X #",
+			"# E5 . # B B B . # . . . # V . . . # . . . . . . . C . . . . # . J . #",
 			"# # # A # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #"
 		]
 	},
@@ -301,13 +301,13 @@ window.LEVELS = [
 			"# # # # P # # # # . # # Q O Q # # # # # . . B B . . . . . B . # S2 M T1 M E3 # Y . Y . . . . . . . . #",
 			"# # # # # # # # # . # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #",
 			"# . . . . M S8 # M . S10 # E9 . M . . X # E6 . . . . V V . . . . . # J # G . R . . R . Q . R . Q . Q E1 #",
-			"# X X . # # # # # # # # # # # # X X # . . . . V . . V . . . . # . # . Q R . R . R . R . R Q R . R #",
+			"# X X . # # # # # # # # # # # # . X # . . . . V . . V . . . . # . # . Q R . R . R . R . R Q R . R #",
 			"# X V # X X H X X X . X X X . # X V # . . . . . . . . . . . . # . # . R . R . R Q R . R . R R Q . #",
 			"# X X # V X . X . X X X H X X # X . # V . . V . V V . V . . V # . G . R . R Q R . . R R Q R . R . #",
 			"# V . # X . # # # # # # # . . # V X # . . . . . . . . . . . . # . . . . R . R Q R . R . R . R Q R #",
-			"# X . # . X # . . X . H X . . # X . # . . V . . . . . . V . . # . . . R Q R . R . R Q R . R . R . #",
+			"# X . # . X # . . X . H . . X # X . # . . V . . . . . . V . . # . . . R Q R . R . R Q R . R . R . #",
 			"# X X # X X # X . # # # # # # # . X # . V . . . V V . . . V . # # # # # # # # # # # # # # # # # # #",
-			"# . X . X V # . . X H . X X . X . . # V . . . . . . . . . . V . . . S5 # . . . . . . . . . . . . S4 #",
+			"# . X . X V # X . . H . X X . X . X # V . . . . . . . . . . V . . . S5 # . . . . . . . . . . . . S4 #",
 			"# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # . . . . . . . . . # # # # #",
 			"# E10 B Q R . . . Q N I . . . . . H . . A . Q . . B # S7 . . . . . . Q . # . . . . . . . . . . Q Z R #",
 			"# . . Q . . H . . I . . Q . . . . . . . . . . . . # # . . . Q . . Q . # Q . . . Q Q Q . . . Q . . #",

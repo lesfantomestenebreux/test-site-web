@@ -330,27 +330,27 @@ window.GuideModule = {
                 content: `
                     <div class="guide-list">
                         <div class="guide-item">
-                            <span>🧌</span>
-                            <div class="w-100">
-                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
-                                    <span class="guide-item-title">Le Troll Géant</span>
-                                    <span class="level-tag">📍 ${this.getLevelsFor(['U'])}</span>
-                                </div>
-                                <div>Ses coups de massue écrasent les imprudents et projettent violemment ses adversaires contre les parois.</div>
-                                <div>Sa puissance dévastatrice peut pulvériser les Pierres Tombales, et sa rage s'intensifie à mesure qu'il subit des dégâts. Il détient la clé nécessaire pour déverrouiller la porte finale.</div>
-                            </div>
-                        </div>
-                        <div class="guide-item">
                             <span>🏹</span>
                             <div class="w-100">
                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
-                                    <span class="guide-item-title">L'Arbalette</span>
-                                    <span class="level-tag">📍 ${this.getLevelsFor(['O'])}</span>
+                                    <span class="guide-item-title">Comment vaincre le Troll (3 ❤️)</span>
+                                    <span class="level-tag">📍 ${this.getLevelsFor(['O', 'U'])}</span>
                                 </div>
-                                L'arbalette est la seul arme capable de toucher le Troll. Reste immobile pendant <strong>1,5 seconde</strong> pour décocher une flèche qui retire <strong>1 ❤️</strong> au Troll (usage unique par arbalette).
+                                Le Troll est invulnérable au corps-à-corps. Marche sur une <strong>arbalète 🏹</strong> et reste immobile <strong>1,5 s</strong> pour lui tirer une flèche (-1 ❤️). Il faut toucher 3 fois le Troll avec une arbalette pour le tuer.
+                            </div>
+                            </div>
+                        <div class="guide-item">
+                            <span>🧌</span>
+                            <div class="w-100">
+                                <div class="guide-item-title mb-1">Ses 3 phases & comment survivre</div> 
+                                <span class="level-tag">📍 ${this.getLevelsFor(['O', 'U'])}</span>
+                                <div>• <strong>Coup de massue :</strong> Éloigne-toi de ses flancs et des murs. Utilise l'onde de choc du boss pour détuire les <strong>Pierres Tombales 🪦</strong></div>
+                                <div>• Il invoque des <strong>Mini-Trolls 🧌</strong> quand il pert un coeur ❤️. Esquive leurs cases rouges (mortelles) et grises (recul).</div>
+                                <div>• Dernière vie (1❤️): Il alterne massue, <strong>charge rectiligne</strong>(écrase tout y compris les pierres tombales) et mini troll.</div>
                             </div>
                         </div>
                     </div>
+            
                 `
             }
         ];
@@ -566,7 +566,7 @@ window.GuideModule = {
             const btn = document.createElement('button');
             btn.className = 'guide-tab-btn';
             btn.setAttribute('data-page', idx);
-            btn.textContent = `${idx}${this.pages[idx].tabIcon}`;
+            btn.textContent = this.pages[idx].tabIcon;
             btn.title = this.pages[idx].title;
             btn.addEventListener('click', () => {
                 this.currentPage = idx;

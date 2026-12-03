@@ -4,9 +4,23 @@
 
 (function () {
     const API_URL = "https://script.google.com/macros/s/AKfycbzeTHwa5C4SChjsWcqhWRjV4S_tB-GXh35dZe0Pl_mnDGsOUyaMQB5rMrXkqyuJW6g3Kw/exec";
+    const PLAYER_ID_KEY = "laby_player_id";
 
     let scoreSubmitted = false;
     let isSubmitting = false;
+
+    function getOrCreatePlayerId() {
+        try {
+            let playerId = localStorage.getItem(PLAYER_ID_KEY);
+            if (!playerId || !playerId.trim()) {
+                playerId = "pid_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+                localStorage.setItem(PLAYER_ID_KEY, playerId);
+            }
+            return playerId;
+        } catch (err) {
+            return "pid_mem_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        }
+    }
 
     function escapeHTML(str) {
         return String(str ?? "")
@@ -54,6 +68,8 @@
     const Leaderboard = {
         API_URL,
 
+        getPlayerId: getOrCreatePlayerId,
+
         resetSubmissionState() {
             scoreSubmitted = false;
             isSubmitting = false;
@@ -87,7 +103,9 @@
             }
 
             const payload = {
+                playerId: getOrCreatePlayerId(),
                 pseudo: cleanPseudo,
+                totalTime: scoreData ? Number(scoreData.totalTime || 0) : 0,
                 finalTime: scoreData ? Number(scoreData.finalTime || 0) : 0,
                 formattedFinalTime: scoreData ? (scoreData.formattedFinalTime || "00:00") : "00:00",
                 formattedTotalTime: scoreData ? (scoreData.formattedTotalTime || "00:00") : "00:00",
@@ -117,6 +135,11 @@
                 }
 
                 scoreSubmitted = true;
+
+                if (data && data.secretData && data.secretData.secretUnlocked &&
+                    window.SecretReward && typeof window.SecretReward.unlockFromServer === "function") {
+                    window.SecretReward.unlockFromServer(data.secretData);
+                }
 
                 if (Array.isArray(data) || (data && Array.isArray(data.top))) {
                     return normalizeTopList(data);
@@ -197,8 +220,59 @@
                     </tbody>
                 </table>
             `;
-        }
-    };
+        },
+        openModal() {
+            const hostContainer =
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.getElementById("game-wrapper") ||
+                document.body;
 
+            let modal = document.getElementById("leaderboard-modal");
+            if (!modal) {
+                modal = document.createElement("div");
+                modal.id = "leaderboard-modal";
+                modal.style.cssText = [
+                    "position:fixed", "inset:0", "z-index:2147483646",
+                    "display:flex", "align-items:center", "justify-content:center",
+                    "background:rgba(10, 12, 20, 0.85)", "backdrop-filter:blur(4px)",
+                    "padding:16px"
+                ].join(";");
+            }
+
+            if (modal.parentElement !== hostContainer) {
+                hostContainer.appendChild(modal);
+            }
+
+            modal.innerHTML = `
+                <div style="background:#151822;border:2px solid #ff6600;border-radius:14px;padding:18px;max-width:420px;width:100%;color:#f3f4f6;box-shadow:0 16px 40px rgba(0,0,0,0.75);">
+                    ${this.renderLeaderboardHTML("⏳ Chargement du classement...")}
+                    <div style="text-align:center;margin-top:12px;">
+                        <button id="leaderboard-modal-close" type="button" style="padding:7px 20px;border-radius:8px;border:1px solid #4b5563;background:#262c3d;color:#f3f4f6;font-weight:600;cursor:pointer;">
+                            Fermer
+                        </button>
+                    </div>
+                </div>
+            `;
+            modal.style.display = "flex";
+
+            const closeBtn = document.getElementById("leaderboard-modal-close");
+            closeBtn.onclick = () => { modal.style.display = "none"; };
+            modal.onclick = (e) => {
+                if (e.target === modal) modal.style.display = "none";
+            };
+
+            this.fetchTop10()
+                .then((topList) => {
+                    this.setStatus("Classement actualisé en direct", "success");
+                    this.updateListUI(topList);
+                })
+                .catch(() => {
+                    this.setStatus("⚠️ Impossible de charger le classement.", "error");
+                });
+        },
+    };
+    
     window.Leaderboard = Leaderboard;
+    
 })();

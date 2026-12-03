@@ -149,12 +149,14 @@
          * Incrémente le chronomètre actif d'une seconde uniquement en jeu actif.
          */
         tick() {
+            const statusOverlay = document.getElementById('status-overlay');
+            const isStatusOpen = statusOverlay && statusOverlay.style.display === 'flex';
+            const isTabHidden = typeof document !== 'undefined' && document.hidden;
+
             const active =
-                typeof gameStarted !== 'undefined' && gameStarted &&
-                !(typeof isGameOver !== 'undefined' && isGameOver) &&
-                !(typeof hasWon !== 'undefined' && hasWon) &&
-                !(typeof isPaused !== 'undefined' && isPaused) &&
-                !(typeof isDying !== 'undefined' && isDying);
+                !isTabHidden &&
+                !isStatusOpen &&
+                (typeof window.isGameActive === 'function' ? window.isGameActive() : true);
 
             if (!active) return;
 
