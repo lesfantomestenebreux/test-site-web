@@ -2492,7 +2492,7 @@ function movePlayer(dx, dy) {
 
 function handleTeleport(px, py) {
     const now = Date.now();
-    if (now - currentLevel.lastTpTime < 600) return;
+    if (now - currentLevel.lastTpTime < 25) return;
 
     const triggerTpEffect = (destX, destY) => {
         currentLevel.player.x = destX;
@@ -4756,6 +4756,44 @@ document.addEventListener('webkitfullscreenchange', () => {
     const btn = document.getElementById('fullscreen-btn');
     if (!document.webkitFullscreenElement && btn) btn.textContent = "⛶ Plein écran";
 });
+// --- GESTION AUTOMATIQUE DES BOUTONS RECOMMENCER & CHECKPOINT ---
+(function () {
+    const cpBtn = document.getElementById('checkpoint-btn');
+    const oldResetBtn = document.getElementById('reset-btn');
+
+    // 1. Remplace l'action du bouton "Recommencer" pour repartir toujours au début du niveau
+    if (oldResetBtn) {
+        const cleanResetBtn = oldResetBtn.cloneNode(true);
+        oldResetBtn.parentNode.replaceChild(cleanResetBtn, oldResetBtn);
+        cleanResetBtn.addEventListener('click', () => {
+            if (typeof SaveManager !== 'undefined') {
+                const data = SaveManager.getData();
+                data.checkpoint = null;
+                SaveManager.persist();
+            }
+            loadLevel(currentLevelIndex);
+        });
+    }
+
+    // 2. Branche le clic sur le bouton "Checkpoint"
+    if (cpBtn) {
+        cpBtn.addEventListener('click', () => {
+            if (currentLevel && currentLevel.bossPhaseCheckpoint) {
+                restoreBossPhaseCheckpoint();
+            } else if (currentLevel && currentLevel.lastCheckpoint) {
+                respawnAtCheckpoint();
+            }
+        });
+
+        // 3. Affiche ou masque automatiquement le bouton toutes les 300ms
+        setInterval(() => {
+            const hasCp = Boolean(
+                currentLevel && (currentLevel.bossPhaseCheckpoint || currentLevel.lastCheckpoint)
+            );
+            cpBtn.style.display = hasCp ? 'inline-block' : 'none';
+        }, 300);
+    }
+})();
 
     // Exposition minimale pour les evenements HTML et guide.js
     window.setPlayerAvatar = setPlayerAvatar;
