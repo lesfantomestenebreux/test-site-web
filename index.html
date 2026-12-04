@@ -49,12 +49,12 @@
                     <div class="dropdown-menu">
                         <a class="dropdown-item" href="/soutenir"><font dir="auto" style="vertical-align: inherit;"><font dir="auto" style="vertical-align: inherit;">Faire un don financier</font></font></a>
                         <a class="dropdown-item" href="https://forms.gle/yteDJCCFaxfCuUiA8"><font dir="auto" style="vertical-align: inherit;"><font dir="auto" style="vertical-align: inherit;">Faire un don de matériel (ou une location gratuite)</font></font></a>
-                        <a class="dropdown-item" href="https://forms.gle/eyxXACekgcx5JAuy6"><font dir="auto" style="vertical-align: inherit;"><font dir="auto" style="vertical-align: inherit;">Faire un don en nature (service et autre)</font></font></a>
                     </div> 
                 </li> 
                 <li class="nav-item"><a class="nav-link" href="/historique">Notre Histoire</a></li>
                 <li class="nav-item"><a class="nav-link" href="/adhesion">Devenir Membre</a></li>
                 <li class="nav-item"><a class="nav-link" href="/actualites">Actualités</a></li>
+                <li class="nav-item"><a class="nav-link" href="/labyrinthe">Mini Jeux 2027</a></li>
                 <li class="nav-item"><a class="nav-link" href="/Apropos">À Propos</a></li>
                 <li class="nav-item"><a class="nav-link" href="mailto:lesfantomestenebreux@gmail.com">Contact</a></li>
             </ul>
@@ -150,6 +150,11 @@
                 </div>
             </div>
         </div>    
+        <div id="mini-game-alert" class="alert alert-dismissible shadow-lg" role="alert" style="position: fixed; bottom: 30px; right: 30px; z-index: 1900; max-width: 420px; width: calc(100% - 60px); margin: 0; background-color: #15181e; border: 2px solid #ff6600; color: #f3f4f6;">
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <h4 class="alert-heading"> Mini jeu !</h4>
+            <p class="mb-0 text-dark">Notre mini jeu est disponible ! termine les 10 niveaux en récupérant toutes les pièces pour otenir un secret exclusif ! <a href="labyrinthe" class="alert-link">Cliquez ici</a>.</p>
+        </div>
     </main>   
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
@@ -190,6 +195,7 @@
         const allTexts = document.querySelectorAll('p, h2, h3, .text-dark, .text-light');
         allTexts.forEach(el => {
             // On ne touche pas aux titres orange (#ff6600)
+            if (el.closest('#mini-game-alert')) return; // Garde la couleur d'origine de l'alerte
             if (!el.classList.contains('text-orange') && el.style.color !== 'rgb(255, 102, 0)') {
                 el.style.setProperty('color', isDark ? '#adafae' : '#212529', 'important');
             }
