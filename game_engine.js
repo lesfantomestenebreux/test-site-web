@@ -4414,16 +4414,37 @@ if (canvas) {
     }, { passive: true });
 }
 
-// --- BOUTONS INTERFACE & PLEIN ÉCRAN ---
-if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
+function updateCheckpointBtnUI() {
+    const cpBtn = document.getElementById('checkpoint-btn');
+    if (!cpBtn) return;
+
+    const hasCp = Boolean(
+        currentLevel && (currentLevel.bossPhaseCheckpoint || currentLevel.lastCheckpoint)
+    );
+    cpBtn.style.display = hasCp ? 'inline-block' : 'none';
+}
+window.updateCheckpointBtnUI = updateCheckpointBtnUI;
+
+const checkpointBtn = document.getElementById('checkpoint-btn');
+if (checkpointBtn) {
+    checkpointBtn.addEventListener('click', () => {
         if (currentLevel && currentLevel.bossPhaseCheckpoint) {
             restoreBossPhaseCheckpoint();
         } else if (currentLevel && currentLevel.lastCheckpoint) {
             respawnAtCheckpoint();
-        } else {
-            loadLevel(currentLevelIndex);
         }
+    });
+}
+
+if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+        if (typeof SaveManager !== 'undefined') {
+            const data = SaveManager.getData();
+            data.checkpoint = null;
+            SaveManager.persist();
+        }
+        loadLevel(currentLevelIndex);
+        updateCheckpointBtnUI();
     });
 }
 
