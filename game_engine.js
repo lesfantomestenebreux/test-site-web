@@ -809,7 +809,7 @@ function updateTrollsAndBows(now) {
     const BOW_CHARGE_MS = 1500;             // Temps de charge de l'arc
     const ARROW_SPEED = 13;                 // Vitesse des flèches
     const WALL_HURT_DURATION_MS = 6000;     // Durée de la blessure murale rouge
-    const WALL_SLOW_DURATION_MS = 2000;     // Durée du ralentissement après choc mural
+    const WALL_SLOW_DURATION_MS = 1500;     // Durée du ralentissement après choc mural
     const BOSS_MELEE_CHARGE_MS = 600;       // Charge attaque de base du Boss
     const BOSS_MELEE_PUSH_STEPS = 2;        // Cases de recul de l'attaque de base
     const BOSS_POWER_CHARGE_MS = 1500;      // Charge du tir puissant Phases 1 & 2
@@ -818,11 +818,11 @@ function updateTrollsAndBows(now) {
     const BOSS_COVER_TRIGGER_MS = 2500;     // Temps derrière une tombe avant tir puissant forcé
     const BOSS_SHOCKWAVE_SPEED = 9;         // Vitesse de l'onde de choc
     const BOSS_DASH_CHARGE_MS = 875;       // Charge de la ruée Phase 3
-    const BOSS_DASH_LOCK_MS = 375;          // Verrouillage de la ruée
+    const BOSS_DASH_LOCK_MS = 350;          // Verrouillage de la ruée
     const BOSS_DASH_SPEED = 11;             // Vitesse de la ruée
     const BOSS_STUN_MS = 1000;              // Étourdissement après ruée contre un mur
     const BOSS_COOLDOWN_MS = 1900;          // Répit Phases 1 & 2
-    const BOSS_COOLDOWN_P3_MS = 1325;       // Répit Phase 3
+    const BOSS_COOLDOWN_P3_MS = 1300;       // Répit Phase 3
     const MINI_TROLL_STEP_MS = 750;         // Vitesse de déplacement des mini-trolls
     const MINI_TROLL_CHARGE_MS = 1000;      // Temps de charge de leur coup de massue
     const MINI_TROLL_PUSH_STEPS = 1;        // Cases de recul des cases grises
@@ -1924,12 +1924,12 @@ function updateSkullsAndBones(now) {
     if (!currentLevel || !gameStarted || isGameOver || hasWon) return;
 
     // --- CONSTANTES D'ÉQUILIBRAGE ---
-    const SKULL_WANDER_STEP_MS = 850;           // Vitesse d'errance du Crâne 💀
-    const SKULL_HUNT_BONE_STEP_MS = 300;        // Vitesse accélérée vers un os activé 🦴
-    const DEATH_HEAD_STEP_MS = 750;             // Vitesse de déplacement de la Tête de Mort ☠️
-    const DEATH_HEAD_ATTACK_INTERVAL_MS = 1700; // Explosion d'os
-    const DEATH_HEAD_CHARGE_MS = 350;           // Télégraphe visuel avant le tir en croix X
-    const BONE_PROJECTILE_SPEED = 10;            // Vitesse des 4 os projetés en diagonale
+    const SKULL_WANDER_STEP_MS = 1000;           // Vitesse d'errance du Crâne 💀
+    const SKULL_HUNT_BONE_STEP_MS = 400;        // Vitesse accélérée vers un os activé 🦴
+    const DEATH_HEAD_STEP_MS = 800;             // Vitesse de déplacement de la Tête de Mort ☠️
+    const DEATH_HEAD_ATTACK_INTERVAL_MS = 1750; // Explosion d'os
+    const DEATH_HEAD_CHARGE_MS = 500;           // Télégraphe visuel avant le tir en croix X
+    const BONE_PROJECTILE_SPEED = 8;            // Vitesse des 4 os projetés en diagonale
 
     const dt = Math.min((now - (currentLevel._lastSkullTick || now)) / 1000, 0.05);
     currentLevel._lastSkullTick = now;
